@@ -1,4 +1,4 @@
-import { apiClient } from './client';
+import { apiClient, isApiConfigured } from './client';
 import type { User, UserRole } from '../types';
 
 export interface LoginPayload {
@@ -28,6 +28,10 @@ export interface AuthResponse {
  * Real API call with fallback mock data for local frontend development
  */
 export async function loginApi(payload: LoginPayload): Promise<AuthResponse> {
+  if (!isApiConfigured) {
+    return createMockAuthResponse(payload.email, payload.role);
+  }
+
   try {
     const res = await apiClient.post<AuthResponse>('/auth/login/', payload);
     return res.data;
@@ -43,6 +47,16 @@ export async function loginApi(payload: LoginPayload): Promise<AuthResponse> {
 }
 
 export async function registerApi(payload: RegisterPayload): Promise<AuthResponse> {
+  if (!isApiConfigured) {
+    return createMockAuthResponse(
+      payload.email,
+      payload.role,
+      payload.first_name,
+      payload.last_name,
+      payload.coach_code || 'COACH-DEMO'
+    );
+  }
+
   try {
     const res = await apiClient.post<AuthResponse>('/auth/register/', payload);
     return res.data;
@@ -65,7 +79,7 @@ export async function registerApi(payload: RegisterPayload): Promise<AuthRespons
 export async function logoutApi(): Promise<void> {
   try {
     const refresh = localStorage.getItem('refresh_token');
-    if (refresh) {
+    if (isApiConfigured && refresh && !refresh.startsWith('mock_jwt_')) {
       await apiClient.post('/auth/logout/', { refresh });
     }
   } catch {

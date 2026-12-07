@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() || '';
+const API_BASE_URL = configuredBaseUrl || (import.meta.env.DEV ? 'http://localhost:8000/api' : '');
+
+export const isApiConfigured = Boolean(API_BASE_URL);
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -26,7 +29,7 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
       const refreshToken = localStorage.getItem('refresh_token');
-      if (refreshToken) {
+      if (isApiConfigured && refreshToken && !refreshToken.startsWith('mock_jwt_')) {
         try {
           const res = await axios.post(`${API_BASE_URL}/auth/token/refresh/`, {
             refresh: refreshToken,
@@ -38,7 +41,7 @@ apiClient.interceptors.response.use(
         } catch {
           // If refresh token fails, clear storage and redirect
           localStorage.clear();
-          window.location.href = '/login';
+          window.location.href = '/#login';
         }
       }
     }

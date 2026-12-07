@@ -166,3 +166,13 @@ test('Security Audit: vercel.json enforces enterprise HTTP security headers', ()
   assert.ok(headerKeys.includes('Permissions-Policy'), 'Must restrict camera/mic permissions');
   assert.ok(headerKeys.includes('Strict-Transport-Security'), 'Must enforce HSTS (HTTPS preload)');
 });
+
+// ── 7. LOCAL NETWORK ACCESS GUARD IN PRODUCTION ──
+test('Security Audit: API client only falls back to localhost in development builds', () => {
+  const clientSrc = fs.readFileSync(path.resolve('src/api/client.ts'), 'utf-8');
+  assert.match(
+    clientSrc,
+    /import\.meta\.env\.DEV\s*\?\s*['"]http:\/\/localhost:8000\/api['"]/,
+    'localhost fallback must be gated behind import.meta.env.DEV to prevent browser Local Network Access prompts in production'
+  );
+});
